@@ -1,0 +1,46 @@
+name: Patch VBIM settings reset
+on:
+  push:
+    paths:
+      - .github/workflows/patch-vbim-reset.yml
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update settings interface
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('index.html')
+          s=p.read_text(encoding='utf-8')
+          s=s.replace('清除本機抽獎紀錄並恢復滿庫存','🔄 清除全部抽獎紀錄並恢復雲端滿庫存')
+          s=s.replace('少量獎品會依抽獎進度分批開放，避免開場就抽完。','獎品依剩餘庫存比例抽出；若連續兩次同款，第三次會優先抽其他有庫存的獎品。')
+          s=s.replace('機率隨剩餘庫存與抽獎進度變動，並非固定百分比。獎品庫存由雲端伺服器統一扣除；每輪完成答題後限抽一次。','機率依剩餘庫存變動，若有其他獎品庫存，避免連續三次抽到同款。此處重置會清除所有手機的雲端抽獎紀錄並恢復滿庫存；請於正式活動前操作。')
+          s=s.replace('中高價獎品依預計參與人數及抽獎進度分階段釋出；機率由伺服器計算。','所有有庫存的獎品皆可抽中，機率依剩餘庫存計算。若連續兩次同款，第三次會避開該款。')
+          old="\$('reset-history').style.display='none';".replace('\\','')
+          new="""$('reset-history').onclick=async()=> {
+            if(!adminToken){$('settings-message').textContent='請先登入管理員';return;}
+            if(!confirm('此操作會清除所有手機的雲端抽獎紀錄、使進行中的問答失效，並恢復所有獎品滿庫存。確定繼續？'))return;
+            if(prompt('請輸入「恢復滿庫存」進行二次確認：')!=='恢復滿庫存')return;
+            const btn=$('reset-history');btn.disabled=true;
+            try {
+              const result=await api('admin-reset',{},adminToken);
+              cfg=await api('admin-read',{},adminToken);
+              renderSettings();switchTab('prizes');
+              $('settings-message').textContent='✅ 已清除 '+(result.cleared||0)+' 筆紀錄，雲端獎品已恢復滿庫存。';
+            }catch(err){$('settings-message').textContent='❌ '+err.message;}
+            finally{btn.disabled=false;}
+          };"""
+          assert old in s, 'reset placeholder missing'
+          s=s.replace(old,new)
+          p.write_text(s,encoding='utf-8')
+          PY
+      - name: Commit patch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || (git commit -m "Enable admin reset button and clarify raffle odds" && git push)
