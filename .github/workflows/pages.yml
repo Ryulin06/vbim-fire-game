@@ -21,19 +21,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Prepare site
         run: |
-          mkdir -p dist
-          cp index.html dist/index.html
-          cp multi-device.js dist/multi-device.js
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path("dist/index.html")
-          html=p.read_text(encoding="utf-8")
-          tag='<script defer src="./multi-device.js"></script>'
-          if tag not in html:
-              html=html.replace("</body>", tag+"</body>")
-          p.write_text(html,encoding="utf-8")
-          PY
-          touch dist/.nojekyll
+          python3 scripts/publish.py
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
