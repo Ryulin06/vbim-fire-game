@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VBIM 消防扭蛋｜抽獎庫存重設</title>
+<style>
+:root{font-family:system-ui,"Noto Sans TC",sans-serif;color:#543420;background:#fff1d8}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px}
+main{background:#fffdf8;border:2px solid #f1ce9e;border-radius:22px;max-width:560px;width:100%;padding:28px;box-shadow:0 14px 34px #ae713033}
+h1{margin:0 0 8px;font-size:25px}h2{font-size:20px}.muted{color:#815b3e;line-height:1.7;font-size:14px}
+label{display:block;font-weight:800;margin:18px 0 6px}input{width:100%;border:1px solid #d8a979;border-radius:10px;padding:13px;font-size:16px}
+button{border:0;border-radius:12px;padding:13px 18px;font-weight:800;font-size:15px;cursor:pointer;background:#f28c29;color:white}button:disabled{opacity:.5;cursor:wait}
+.danger{background:#b43527;width:100%;margin-top:18px}.secondary{background:#ffe0b2;color:#6e3e1c}.stock{background:#fff1d6;border-radius:14px;padding:16px;margin:18px 0;line-height:1.8}
+.warn{background:#fff5f2;border-left:4px solid #c84c37;padding:14px;line-height:1.7;color:#873727}
+.row{display:flex;justify-content:space-between;gap:12px}.hide{display:none}#status{min-height:23px;font-weight:800;margin-top:15px;white-space:pre-wrap}
+a{color:#a25114}
+</style></head>
+<body><main><div style="font-size:36px">🎁</div><h1>VBIM 消防扭蛋管理</h1><p class="muted">只有已授權的管理員可以重設抽獎紀錄與共用庫存。</p>
+<section id="login"><form id="login-form"><label for="email">管理員 Email</label><input id="email" type="email" required autocomplete="username">
+<label for="password">密碼</label><input id="password" type="password" required autocomplete="current-password">
+<button style="margin-top:20px;width:100%" type="submit">登入管理員</button></form></section>
+<section id="panel" class="hide"><div class="row"><h2>☁️ 多手機共用獎品庫存</h2><button class="secondary" id="logout">登出</button></div><div id="inventory" class="stock">讀取中…</div>
+<button id="refresh" class="secondary">↻ 重新整理庫存</button>
+<p class="warn">⚠️ 此操作將刪除<strong>所有手機共用的雲端抽獎紀錄</strong>，並恢復三種獎品的全部庫存，不只清除這台手機。此操作無法復原，已實際發放的禮品也不會收回。請只在測試結束、正式活動開始前使用。</p>
+<button id="reset" class="danger">🧹 清除本機抽獎紀錄並恢復滿庫存</button>
+<p class="muted">按鈕名稱沿用原功能名稱，但實際上會重設所有手機共用庫存。正式活動期間請勿操作。</p></section>
+<p id="status" role="status" aria-live="polite"></p><p class="muted"><a href="./">← 返回消防問答遊戲</a></p></main>
+<script>
+const API='https://buooutovicnviclxpmzz.supabase.co/functions/v1/game-api-direct';
+let token='';
+const $=x=>document.getElementById(x);
+async function api(action,payload={},auth=''){
+const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},body:JSON.stringify({action,...payload})});
+const data=await res.json().catch(()=>({error:'伺服器回應異常'}));
+if(!res.ok||data.error)throw Error(data.error||'連線失敗');return data;
+}
+async function showStock(){
+const s=await api('stock');
+$('inventory').replaceChildren();
+const summary=document.createElement('div');summary.textContent='剩餘 '+s.remaining+' / '+s.total+' 份';summary.style.fontWeight='900';$('inventory').append(summary);
+for(const p of s.prizes){const line=document.createElement('div');line.textContent=p.name+'：'+p.remaining+' / '+p.total+' 份';$('inventory').append(line);}
+}
+$('login-form').onsubmit=async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;$('status').textContent='';
+try{const result=await api('admin-login',{email:$('email').value.trim(),password:$('password').value});token=result.accessToken;await api('admin-read',{},token);$('login').classList.add('hide');$('panel').classList.remove('hide');$('password').value='';await showStock();}catch(err){$('status').textContent='登入失敗：'+err.message;token='';}finally{btn.disabled=false;}};
+$('logout').onclick=()=>{token='';$('panel').classList.add('hide');$('login').classList.remove('hide');$('status').textContent='已登出';};
+$('refresh').onclick=async()=>{try{await showStock();$('status').textContent='庫存已更新';}catch(err){$('status').textContent=err.message;}};
+$('reset').onclick=async()=>{
+if(!token)return;
+const answer=prompt('這會刪除所有手機的雲端抽獎紀錄，並把三種獎品庫存恢復滿額。\n若確定要繼續，請輸入：重設');
+if(answer!=='重設')return;
+if(!confirm('最後確認：確定清除全部抽獎紀錄並恢復所有庫存？此操作不可復原。'))return;
+const btn=$('reset');btn.disabled=true;$('status').textContent='正在重設…';
+try{const r=await api('admin-reset',{},token);await showStock();$('status').textContent='✅ 重設完成！已清除 '+r.cleared+' 筆抽獎紀錄，所有獎品恢復滿庫存。';}catch(err){$('status').textContent='❌ 重設失敗：'+err.message;}finally{btn.disabled=false;}
+};
+</script></body></html>
