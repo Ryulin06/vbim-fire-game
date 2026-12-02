@@ -31,12 +31,18 @@ release='<meta name="vbim-release" content="github-cloud-stock-2026-12-02" />'
 src=src.replace('</head>',release+'\n</head>',1)
 tag='<script defer src="./multi-device.js?v=20261202-2"></script>'
 assert '</body>' in src, "HTML closing body absent"
-src=src.replace('</body>',tag+'\n</body>',1)
+# Remove the old single-browser game code, including its hardcoded demonstration login.
+start_js=src.rfind('<script>')
+end_js=src.rfind('</script>')
+assert start_js>=0 and end_js>start_js
+src=src[:start_js]+src[end_js+len('</script>'):]
+src=src.replace('</body>', '<script defer src="./cloud-game.js?v=20261202-3"></script>\\n'+tag+'\\n</body>',1)
 out=Path('dist')
 out.mkdir(exist_ok=True)
 (out/'index.html').write_text(src,encoding='utf-8')
 (out/'.nojekyll').touch()
 (out/'multi-device.js').write_text(Path('multi-device.js').read_text(encoding='utf-8'),encoding='utf-8')
+(out/'cloud-game.js').write_text(Path('cloud-game.js').read_text(encoding='utf-8'),encoding='utf-8')
 assert 'id="vbim-stock-details"' in src and 'id="vbim-stock-details-draw"' in src
 assert 'github-cloud-stock-2026-12-02' in src
 print("Validated GitHub Pages release with both stock cards, external updater and server-side draw input.")
