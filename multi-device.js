@@ -44,6 +44,7 @@
   document.getElementById('start')?.addEventListener('click',()=>refresh(true));
   document.getElementById('go-draw')?.addEventListener('click',()=>refresh(true));
   document.getElementById('spin')?.addEventListener('click',()=>setTimeout(()=>refresh(true),2300));
+  document.addEventListener('vbim-stock-refresh',()=>refresh(true));
   refresh(true);
   setInterval(()=>{if(!document.hidden)refresh()},45000);
 })();
