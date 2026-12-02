@@ -3,7 +3,7 @@ from pathlib import Path
 src=Path("index.html").read_text(encoding="utf-8")
 assert 'id="start"' in src and 'id="spin"' in src, "Incorrect source HTML"
 assert '<div class="hero-cta">' in src, "Home CTA missing"
-assert 'class="ticket-field"' in src, "Server-side prize ticket flow is missing"
+assert 'id="prize-name"' in src, "Prize display missing"
 
 card = """<div class="cloud-stock" aria-label="多手機共用獎品庫存">
 <strong>☁️ 多手機共用獎品庫存</strong>
