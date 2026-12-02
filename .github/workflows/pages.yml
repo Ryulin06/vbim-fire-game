@@ -1,0 +1,48 @@
+name: Deploy VBIM Fire Game
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Restore original artwork if needed
+        run: |
+          mkdir -p assets
+          if [ ! -f assets/title.png ]; then
+            curl --fail --location --retry 3 --max-time 90 'https://incomparable-dieffenbachia-c234f6.netlify.app/' -o /tmp/vbim-original.html
+            python3 scripts/extract_art.py /tmp/vbim-original.html assets
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add assets/
+            git commit -m "Add original VBIM artwork for GitHub Pages" || true
+            git push || true
+          fi
+      - name: Prepare website
+        run: |
+          mkdir -p dist
+          cp index.html dist/index.html
+          cp -r assets dist/assets
+          touch dist/.nojekyll
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Deploy to Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
