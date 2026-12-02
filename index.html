@@ -354,7 +354,7 @@ img{max-width:100%;display:block}
 </div>
 </div>
 </section>
-<p class="note">消防署｜數位雙生智能火場鑑識輔助系統｜網頁互動示範版<br/>此版本僅在目前瀏覽器儲存獎品庫存及設定；多裝置正式抽獎需後端同步及核銷機制。</p>
+<p class="note">消防署｜數位雙生智能火場鑑識輔助系統｜網頁互動示範版<br/>正式共用抽獎版｜所有手機共享獎品庫存，抽獎資格碼及領獎核銷由伺服器驗證。</p>
 </main>
 <div aria-labelledby="admin-login-title" aria-modal="true" class="settings-overlay" hidden="" id="admin-login-modal" role="dialog"><div class="admin-login-window">
 <button aria-label="關閉登入視窗" class="admin-login-x" id="admin-login-close" type="button">✕</button>
@@ -363,132 +363,64 @@ img{max-width:100%;display:block}
 <h2 id="admin-login-title">管理員登入</h2>
 <p>登入後可修改問答題目、正確答案及三項獎品設定。</p>
 <form autocomplete="off" id="admin-login-form">
-<label for="admin-user">管理帳號</label>
-<input autocomplete="username" id="admin-user" name="username" placeholder="請輸入管理帳號" required="" spellcheck="false" type="text"/>
+<label for="admin-user">管理員 Email</label>
+<input autocomplete="username" id="admin-user" name="username" placeholder="管理員 Email" type="email" required="" spellcheck="false" type="text"/>
 <label for="admin-pass">管理密碼</label>
 <input autocomplete="current-password" id="admin-pass" name="password" placeholder="請輸入管理密碼" required="" type="password"/>
 <div aria-live="polite" class="admin-login-error" id="admin-login-error" role="alert"></div>
 <button class="admin-login-submit" type="submit">登入管理設定</button>
 </form>
-<div class="admin-login-footnote">僅供單機展示的登入限制；公開網站正式管理需由伺服器驗證帳密。</div>
+<div class="admin-login-footnote">使用 Supabase Auth 安全登入，請輸入後台建立的管理員電子郵件及密碼。</div>
 </div></div><div aria-labelledby="settings-title" aria-modal="true" class="settings-overlay" hidden="" id="settings-modal" role="dialog">
 <div class="settings-window">
-<div class="settings-head"><div><span class="settings-kicker">ADMIN SETTINGS</span><h2 id="settings-title">遊戲內容設定</h2><p>編輯題目、正確答案與三種獎品庫存。儲存後即可在本機使用。</p></div><button class="admin-logout" id="admin-logout" type="button">登出</button><button aria-label="關閉設定" class="settings-close" id="close-settings" type="button">✕</button></div>
+<div class="settings-head"><div><span class="settings-kicker">ADMIN SETTINGS</span><h2 id="settings-title">遊戲內容設定</h2><p>編輯題目、正確答案與三種獎品庫存。儲存後會同步至所有手機。</p></div><button class="admin-logout" id="admin-logout" type="button">登出</button><button aria-label="關閉設定" class="settings-close" id="close-settings" type="button">✕</button></div>
 <div class="settings-tabs"><button class="settings-tab selected" id="tab-questions" type="button">📝 題目設定</button><button class="settings-tab" id="tab-prizes" type="button">🎁 獎品與機率</button></div>
 <form id="settings-form">
 <div class="settings-pane" id="questions-pane"><p class="settings-help">每題可修改題目、四個選項、正確答案及答題解析。請在開始新一輪挑戰前儲存。</p><div class="question-editors" id="question-editors"></div></div>
-<div class="settings-pane" hidden="" id="prizes-pane"><p class="settings-help">輸入 3 種獎品的總數量；已抽出數量會保留。少量獎品會依抽獎進度分批開放，避免開場就抽完。</p><div class="prize-editors" id="prize-editors"></div><div class="odds-preview" id="odds-preview"></div><div class="inventory-panel"><div class="inventory-title"><b>目前抽獎紀錄</b><span id="draw-total"></span></div><div id="inventory-stats"></div><div class="settings-note">機率隨剩餘庫存與抽獎進度變動，並非固定百分比。只有這台裝置／這個瀏覽器會扣庫存，不能當作多人共用的正式獎品系統。</div><button class="danger-btn" id="reset-history" type="button">清除本機抽獎紀錄並恢復滿庫存</button></div></div>
+<div class="settings-pane" hidden="" id="prizes-pane"><p class="settings-help">輸入 3 種獎品的總數量；已抽出數量會保留。少量獎品會依抽獎進度分批開放，避免開場就抽完。</p><div class="prize-editors" id="prize-editors"></div><div class="odds-preview" id="odds-preview"></div><div class="inventory-panel"><div class="inventory-title"><b>目前抽獎紀錄</b><span id="draw-total"></span></div><div id="inventory-stats"></div><div class="settings-note">機率隨剩餘庫存與抽獎進度變動，並非固定百分比。獎品庫存由雲端伺服器統一扣除；資格碼每組僅可使用一次。</div><button class="danger-btn" id="reset-history" type="button">清除本機抽獎紀錄並恢復滿庫存</button></div></div>
 <div aria-live="polite" class="settings-message" id="settings-message" role="status"></div>
 <div class="settings-footer"><button class="settings-cancel" id="cancel-settings" type="button">取消</button><button class="settings-save" type="submit">儲存所有設定</button></div>
 </form>
 </div>
 </div>
 <script>
-
-const STORE_KEY='vbim_firegame_admin_v3';
-const defaultQuestions=[
-{q:'VBIM 三維火場視覺模型模組的主要用途是什麼？',o:['設計消防車的外觀','將火場影像轉換為可檢視的 3D 空間模型','預測明天的天氣','替代現場所有消防人員'],a:1,e:'VBIM 能把火場實際影像轉換為三維空間模型，輔助現場檢視、鑑識與紀錄。'},
-{q:'在建立 VBIM 火場模型前，會先透過哪一種方式記錄現場？',o:['360 度全景或多角度現場攝影','只畫一張簡單草圖','只記錄氣溫','完全不需拍攝'],a:0,e:'透過全景或多角度影像記錄現場，是建立可檢視空間資料的重要步驟。'},
-{q:'下列哪一項是 VBIM 在消防工作上的應用？',o:['現場數位紀錄與證據保存','協助火場調查與災後評估','作為教育訓練案例','以上皆是'],a:3,e:'VBIM 可運用於火場鑑識輔助、資料保存、災後評估與教育訓練。'},
-{q:'為什麼火災現場需要進行數位保存？',o:['因為數位模型可以直接滅火','因為現場可能在清理、修復後改變或消失','因為數位保存可以取代所有證據','只是為了美化畫面'],a:1,e:'火場清理與修復後，原貌可能不再存在；數位保存能提供日後回看與分析的參考。'},
-{q:'相較於單張平面照片，VBIM 模型的一項優勢是什麼？',o:['能更直觀地檢視現場空間與位置關係','能自動判定所有起火原因','可以讓火勢倒轉','會自動撰寫所有調查結論'],a:0,e:'三維空間呈現可輔助了解現場布局與物件位置；鑑識結論仍須由專業人員判斷。'}
-];;
-const defaultPrizes=[{id:'a',name:'參加獎',total:50},{id:'b',name:'幸運獎',total:20},{id:'c',name:'特別獎',total:5}];
-let questions=defaultQuestions.map(q=>({...q,o:[...q.o]}));
-let prizes=defaultPrizes.map(p=>({...p}));
-let issued={a:0,b:0,c:0}, history=[];
-let index=0,score=0,locked=false,drawn=false,wonPrize=null;
-let quizSession=[];
+/* VBIM multi-device version. Public game calls do not contain admin credentials. */
+const API='https://buooutovicnviclxpmzz.supabase.co/functions/v1/game-api';
 const $=id=>document.getElementById(id);
-function deepClone(o){return JSON.parse(JSON.stringify(o));}
-function safeRead(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||'null');}catch(e){return null;}}
-function persist(){try{localStorage.setItem(STORE_KEY,JSON.stringify({questions,prizes,issued,history}));return true;}catch(e){console.warn('儲存失敗',e);return false;}}
-function initState(){const state=safeRead();if(!state)return;
- if(Array.isArray(state.questions)&&state.questions.length===5&&state.questions.every(q=>q&&typeof q.q==='string'&&Array.isArray(q.o)&&q.o.length===4&&Number.isInteger(q.a)&&q.a>=0&&q.a<4)) questions=state.questions;
- if(Array.isArray(state.prizes)&&state.prizes.length===3&&state.prizes.every(p=>p&&typeof p.name==='string'&&Number.isSafeInteger(p.total)&&p.total>=0))prizes=state.prizes.map((p,i)=>({id:defaultPrizes[i].id,name:p.name,total:p.total}));
- if(state.issued&&typeof state.issued==='object'){for(const p of prizes){const n=Number(state.issued[p.id]||0);issued[p.id]=Number.isSafeInteger(n)&&n>=0?Math.min(n,p.total):0;}}
- if(Array.isArray(state.history))history=state.history.slice(-3000);
+let token='', quizSession=[], index=0, score=0, locked=false, drawn=false, submitting=false, adminToken='', cfg=null;
+async function api(action, data={}, bearer='') {
+  const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',...(bearer?{'Authorization':'Bearer '+bearer}:{})},body:JSON.stringify({action,...data})});
+  const json=await res.json().catch(()=>({error:'伺服器回應格式異常'}));if(!res.ok||json.error)throw Error(json.error||'連線失敗');return json;
 }
-initState();
-function page(id){document.querySelectorAll('.screen').forEach(el=>el.classList.toggle('active',el.id===id));window.scrollTo({top:0,behavior:'smooth'});document.body.dataset.page=id;}
-function start(){index=0;score=0;locked=false;drawn=false;wonPrize=null;quizSession=deepClone(questions);page('quiz');render();}
+function page(id){document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('active',e.id===id));window.scrollTo({top:0,behavior:'smooth'});document.body.dataset.page=id;}
+async function start(){if(submitting)return;submitting=true;$('start').disabled=true;try{const data=await api('start');token=data.token;quizSession=data.questions.map(x=>({q:x.question,o:x.options}));index=0;score=0;locked=false;drawn=false;page('quiz');render();}catch(e){alert('暫時無法開始遊戲：'+e.message);}finally{submitting=false;$('start').disabled=false;}}
 function render(){const q=quizSession[index];locked=false;$('counter').textContent=`第 ${index+1} 題／共 ${quizSession.length} 題`;$('current-score').textContent=`目前 ${score} 分`;$('bar').style.width=`${index/quizSession.length*100}%`;$('question').textContent=q.q;$('feedback').className='feedback';$('feedback').textContent='';$('next').disabled=true;$('next').textContent=index===quizSession.length-1?'查看總分 ➜':'下一題 ➜';$('choices').replaceChildren();$('quiz-figure').src=index%2===0?$('quiz-figure').dataset.tablet:$('quiz-figure').dataset.computer;q.o.forEach((option,i)=>{const b=document.createElement('button');b.className='choice';const letter=document.createElement('span');letter.className='letter';letter.textContent='ABCD'[i];const val=document.createElement('span');val.textContent=option;b.append(letter,val);b.onclick=()=>answer(i);$('choices').appendChild(b);});}
-function answer(picked){if(locked)return;locked=true;const q=quizSession[index];if(picked===q.a)score+=20;[...$('choices').children].forEach((b,i)=>{b.disabled=true;if(i===q.a)b.classList.add('correct');if(i===picked&&i!==q.a)b.classList.add('wrong');});$('current-score').textContent=`目前 ${score} 分`;$('feedback').textContent=(picked===q.a?'✅ 答對了！ ':'📖 再認識一下！ ')+(q.e||'');$('feedback').classList.add('visible');$('next').disabled=false;}
+async function answer(picked){if(locked)return;locked=true;[...$('choices').children].forEach(b=>b.disabled=true);try{const result=await api('answer',{token,answer:picked});score=result.score;[...$('choices').children].forEach((b,i)=>{if(i===result.correctIndex)b.classList.add('correct');if(i===picked&&!result.correct)b.classList.add('wrong');});$('current-score').textContent=`目前 ${score} 分`;$('feedback').textContent=(result.correct?'✅ 答對了！ ':'📖 再認識一下！ ')+(result.explanation||'');$('feedback').classList.add('visible');$('next').disabled=false;}catch(e){locked=false;[...$('choices').children].forEach(b=>b.disabled=false);$('feedback').textContent='答案送出失敗：'+e.message;$('feedback').classList.add('visible');}}
 function finish(){$('total').textContent=score;$('comment').textContent=score===100?'太厲害了！你就是今天的 VBIM 消防知識達人！':score>=80?'表現很棒！你已經掌握大部分的 VBIM 知識。':score>=60?'答得不錯！你對消防 VBIM 已經有初步認識。':'完成挑戰就是好的開始！再挑戰一次也很歡迎。';$('result-score-inline').textContent=score+' 分';page('result');}
 $('next').onclick=()=>{if(!locked)return;index++;index<quizSession.length?render():finish();};
-$('go-draw').onclick=()=>{drawn=false;wonPrize=null;$('machine').disabled=false;$('machine').classList.remove('rolling');$('spin').disabled=false;$('spin').style.display='';$('paper').classList.remove('show');$('draw-heading').innerHTML='準備啟動你的<br>幸運扭蛋';$('draw-instruction').textContent='按下「開始扭蛋」，看看本次抽中哪個獎品！';$('prize-name').textContent='抽獎結果';$('prize-detail').textContent='';const left=prizes.reduce((a,p)=>a+Math.max(0,p.total-issued[p.id]),0);if(!left){$('spin').disabled=true;$('machine').disabled=true;$('draw-instruction').textContent='所有獎品都已抽完，請聯絡管理員。';}page('draw');};
 function confetti(){const colors=['#f16022','#ffb435','#ffefca','#3f7fff','#79cf4d'];for(let i=0;i<45;i++){const c=document.createElement('span');c.className='confetti';c.style.left=Math.random()*100+'vw';c.style.background=colors[i%colors.length];c.style.animationDelay=Math.random()*.5+'s';c.style.animationDuration=(1.8+Math.random()*1.4)+'s';document.body.append(c);setTimeout(()=>c.remove(),3500);}}
-// 防止稀少獎品太早發完：分階段配額（5%緩衝 + 抽獎進度 115%），已發完者永不再抽。
-// 機率按可領取庫存加權；低數量品在前期可能暫不開放，後期逐步釋出。
-function odds(){const total=prizes.reduce((sum,p)=>sum+p.total,0);const drawn=prizes.reduce((sum,p)=>sum+(issued[p.id]||0),0);const progress=total?drawn/total:1;const stage=Math.min(1,0.05+progress*1.15);
- let candidates=prizes.map(p=>{const used=issued[p.id]||0,remaining=Math.max(0,p.total-used);const allowed=Math.min(p.total,Math.floor(p.total*stage+1e-9));return {...p,used,remaining,allowed,weight:remaining>0&&used<allowed?remaining:0};});
- if(!candidates.some(p=>p.weight>0)) {const available=candidates.filter(p=>p.remaining>0);if(available.length){let max=Math.max(...available.map(p=>p.remaining));candidates=candidates.map(p=>({...p,weight:p.remaining===max?max:0}));}}
- const weightTotal=candidates.reduce((sum,p)=>sum+p.weight,0);return {candidates,weightTotal,progress};}
-function drawOne(){const {candidates,weightTotal}=odds();if(!weightTotal)return null;let r=Math.random()*weightTotal;let prize=candidates.find(p=>{r-=p.weight;return p.weight>0&&r<0;})||candidates.find(p=>p.weight>0);if(!prize)return null;issued[prize.id]=(issued[prize.id]||0)+1;history.push({id:prize.id,name:prize.name,at:new Date().toISOString()});persist();return prize;}
-function spin(){if(drawn)return;const prize=drawOne();if(!prize){$('draw-instruction').textContent='目前已無可抽獎品，請聯絡管理員。';$('spin').disabled=true;$('machine').disabled=true;return;}wonPrize=prize;drawn=true;$('machine').disabled=true;$('spin').disabled=true;$('machine').classList.add('rolling');$('draw-instruction').textContent='扭蛋轉動中……';setTimeout(()=>{$('machine').classList.remove('rolling');$('draw-heading').textContent='你的幸運獎品來了！';$('draw-instruction').textContent='感謝完成 VBIM 網頁問答小遊戲！';$('spin').style.display='none';$('prize-name').textContent=prize.name;$('prize-detail').textContent='恭喜抽中「'+prize.name+'」！請向現場工作人員確認領獎方式。';$('paper').classList.add('show');confetti();},1900);}
+$('go-draw').onclick=async()=>{drawn=false;$('machine').disabled=false;$('machine').classList.remove('rolling');$('spin').disabled=false;$('spin').style.display='';$('paper').classList.remove('show');$('draw-heading').innerHTML='準備啟動你的<br>幸運扭蛋';$('draw-instruction').textContent='請輸入工作人員發放的抽獎資格碼，再開始扭蛋！';$('prize-name').textContent='抽獎結果';$('prize-detail').textContent='';page('draw');ensureTicketInput();try{const s=await api('stock');$('stock-live').textContent=`☁️ 多手機共用獎品庫存：尚餘 ${s.remaining} / ${s.total} 份`;}catch(e){$('stock-live').textContent='庫存取得失敗，請檢查連線';}};
+function ensureTicketInput(){if($('ticket-code'))return;const panel=document.createElement('div');panel.style.cssText='max-width:460px;margin:12px auto;text-align:center';panel.innerHTML='<label for="ticket-code" style="display:block;font-weight:700;margin-bottom:8px">抽獎資格碼（每組僅限使用一次）</label><input id="ticket-code" autocomplete="off" placeholder="例如：ABCD1234-EFGH5678" style="width:100%;max-width:330px;padding:12px;border-radius:12px;border:2px solid #d89f58;font-size:16px;text-align:center"/><p id="stock-live" style="font-weight:700;color:#573319;margin:10px 0" aria-live="polite">☁️ 正在讀取共用庫存…</p>'; $('spin').parentElement.insertBefore(panel,$('spin'));}
+async function spin(){if(drawn||submitting)return;const ticket=($('ticket-code')?.value||'').trim().toUpperCase();if(!ticket){$('draw-instruction').textContent='請先輸入工作人員提供的抽獎資格碼。';$('ticket-code').focus();return;}submitting=true;$('machine').disabled=true;$('spin').disabled=true;$('draw-instruction').textContent='正在由伺服器確認抽獎資格與共用庫存…';try{const prize=await api('draw',{token,ticket});drawn=true;$('machine').classList.add('rolling');$('draw-instruction').textContent='扭蛋轉動中……';setTimeout(()=>{$('machine').classList.remove('rolling');$('draw-heading').textContent='你的幸運獎品來了！';$('draw-instruction').textContent='請向現場工作人員出示下方核銷碼領獎';$('spin').style.display='none';$('prize-name').textContent=prize.name;$('prize-detail').textContent=`🎟️ 核銷碼：${prize.claimCode}｜請妥善保存，僅限核銷一次。`;$('paper').classList.add('show');confetti();api('stock').then(s=>$('stock-live').textContent=`☁️ 多手機共用獎品庫存：尚餘 ${s.remaining} / ${s.total} 份`).catch(()=>{});},1500);}catch(e){$('draw-instruction').textContent='無法抽獎：'+e.message;$('machine').disabled=false;$('spin').disabled=false;}finally{submitting=false;}}
 $('spin').onclick=spin;$('machine').onclick=spin;
 function el(tag,attrs={},text){const node=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='class')node.className=v;else if(k==='value')node.value=v;else if(v!==undefined)node.setAttribute(k,v);}if(text!==undefined)node.textContent=text;return node;}
-function field(labelText,value,kind='text',full=false){const label=el('label',{class:full?'editor-full':''},labelText);const e=kind==='textarea'?el('textarea'):kind==='select'?el('select'):el('input',{type:kind, min:kind==='number'?'0':undefined});if(kind!=='select')e.value=value;label.append(e);return {label,e};}
-function openSettings(){if(!isAdminAuthenticated){showAdminLogin();return;}renderSettings();$('settings-modal').hidden=false;document.body.style.overflow='hidden';$('open-settings').setAttribute('aria-expanded','true');$('close-settings').focus();}
-function closeSettings(){$('settings-modal').hidden=true;document.body.style.overflow='';$('open-settings').setAttribute('aria-expanded','false');$('open-settings').focus();}
-$('open-settings').onclick=openSettings;$('close-settings').onclick=closeSettings;$('cancel-settings').onclick=closeSettings;
-$('settings-modal').addEventListener('click',e=>{if(e.target===$('settings-modal'))closeSettings();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings-modal').hidden)closeSettings();});
+function field(labelText,value,kind='text',full=false){const label=el('label',{class:full?'editor-full':''},labelText);const e=kind==='textarea'?el('textarea'):kind==='select'?el('select'):el('input',{type:kind,min:kind==='number'?'0':undefined});if(kind!=='select')e.value=value;label.append(e);return{label,e};}
+let qEditors=[],pEditors=[];
 function switchTab(name){const q=name==='questions';$('questions-pane').hidden=!q;$('prizes-pane').hidden=q;$('tab-questions').classList.toggle('selected',q);$('tab-prizes').classList.toggle('selected',!q);}
 $('tab-questions').onclick=()=>switchTab('questions');$('tab-prizes').onclick=()=>switchTab('prizes');
-let qEditors=[],pEditors=[];
-function renderSettings(){switchTab('questions');$('settings-message').textContent='';qEditors=[];pEditors=[];$('question-editors').replaceChildren();$('prize-editors').replaceChildren();
- questions.forEach((q,i)=>{const container=el('div',{class:'question-editor'});container.append(el('h3',{},'第 '+(i+1)+' 題'));const grid=el('div',{class:'editor-grid'});const qf=field('題目內容',q.q,'textarea',true);grid.append(qf.label);const opts=[];q.o.forEach((o,j)=>{const f=field('選項 '+String.fromCharCode(65+j),o);grid.append(f.label);opts.push(f.e);});const answer=field('正確答案（A～D）',null,'select');'ABCD'.split('').forEach((key,j)=>{const option=el('option',{value:String(j)},key+' — '+q.o[j]);answer.e.append(option);});answer.e.value=String(q.a);grid.append(answer.label);const expl=field('答題解析',q.e||'','textarea',true);grid.append(expl.label);container.append(grid);$('question-editors').append(container);qEditors.push({q:qf.e,options:opts,a:answer.e,e:expl.e});});
- prizes.forEach((p,i)=>{const container=el('div',{class:'prize-editor'});container.append(el('h3',{},'第 '+(i+1)+' 種獎品'));const grid=el('div',{class:'editor-grid'});const n=field('獎品名稱',p.name);const total=field('獎品總數量',p.total,'number');grid.append(n.label,total.label);const used=el('div',{class:'editor-full settings-help'},`已抽出 ${issued[p.id]||0} 份｜目前剩餘 ${p.total-(issued[p.id]||0)} 份`);grid.append(used);container.append(grid);$('prize-editors').append(container);pEditors.push({name:n.e,total:total.e});});updateStats();}
-function updateStats(){const o=odds();$('draw-total').textContent=`已抽 ${prizes.reduce((s,p)=>s+(issued[p.id]||0),0)} 次`;$('inventory-stats').replaceChildren();$('odds-preview').replaceChildren();$('odds-preview').append(el('b',{},'目前下一抽的動態機率（試算）'));for(const p of o.candidates){const row=el('div',{class:'stock-row'});row.append(el('span',{},p.name),el('strong',{},`剩 ${p.remaining} / ${p.total}`));$('inventory-stats').append(row);const oddRow=el('div',{class:'prob-row'});oddRow.append(el('span',{},p.name),el('strong',{},o.weightTotal?(p.weight/o.weightTotal*100).toFixed(1)+'%':'0%'));$('odds-preview').append(oddRow);} $('odds-preview').append(el('p',{},'少量獎品採取階段性釋出；抽獎次數增加後會逐步提高可分配額度，因此機率會不斷變化。'));}
-$('settings-form').addEventListener('submit',e=>{e.preventDefault();if(!isAdminAuthenticated){closeSettings();showAdminLogin();return;}const qnext=qEditors.map(ed=>({q:ed.q.value.trim(),o:ed.options.map(x=>x.value.trim()),a:Number(ed.a.value),e:ed.e.value.trim()}));const pnext=pEditors.map((ed,i)=>({id:prizes[i].id,name:ed.name.value.trim(),total:Number(ed.total.value)}));if(qnext.some(q=>!q.q||q.o.some(s=>!s)||!Number.isInteger(q.a)||q.a<0||q.a>3)){$('settings-message').textContent='每題都必須填寫題目、四個選項與正確答案。';switchTab('questions');return;}
- if(pnext.some(p=>!p.name||!Number.isSafeInteger(p.total)||p.total<0||p.total<(issued[p.id]||0))){$('settings-message').textContent='獎品名稱不可空白，總數量需為整數且不可少於已抽出數量。';switchTab('prizes');return;}
- questions=qnext;prizes=pnext;const ok=persist();$('settings-message').textContent=ok?'設定已儲存！':'瀏覽器儲存失敗，請確認未停用本機儲存。';if(ok){updateStats();setTimeout(closeSettings,450);} });
-$('reset-history').onclick=()=>{if(!isAdminAuthenticated){closeSettings();showAdminLogin();return;}if(!confirm('要清除目前瀏覽器全部抽獎紀錄並恢復三種獎品庫存嗎？此操作無法復原。'))return;issued={a:0,b:0,c:0};history=[];persist();renderSettings();switchTab('prizes');$('settings-message').textContent='本機抽獎紀錄已清除。';};
-
-// This browser-only login is a visual/demo gate, not server-side authorization.
-// For a publicly deployed reward system, use real backend auth and shared prize state.
-const ADMIN_USERNAME = 'Hwacom01';
-const ADMIN_PASSWORD = '000000';
-let isAdminAuthenticated = false; // intentionally memory-only; resets on reload
-let failedAdminAttempts = 0;
-let adminLockedUntil = 0;
-function showAdminLogin(){
-  if(isAdminAuthenticated){openSettings();return;}
-  $('admin-login-modal').hidden=false;
-  $('admin-user').value='';$('admin-pass').value='';$('admin-login-error').textContent='';
-  $('open-settings').setAttribute('aria-expanded','true');
-  document.body.style.overflow='hidden';
-  $('admin-user').focus();
-}
-function closeAdminLogin(){
-  $('admin-login-modal').hidden=true;
-  if($('settings-modal').hidden)document.body.style.overflow='';
-  $('open-settings').setAttribute('aria-expanded','false');
-  $('open-settings').focus();
-}
-$('admin-login-form').addEventListener('submit',e=>{
-  e.preventDefault();
-  const now=Date.now();
-  if(now<adminLockedUntil){$('admin-login-error').textContent='登入嘗試過多，請稍後重試。';return;}
-  const username=$('admin-user').value.trim();
-  const password=$('admin-pass').value;
-  if(username===ADMIN_USERNAME && password===ADMIN_PASSWORD){
-    isAdminAuthenticated=true;failedAdminAttempts=0;adminLockedUntil=0;
-    $('admin-login-modal').hidden=true;
-    openSettings();
-  }else{
-    failedAdminAttempts++;
-    $('admin-pass').value='';
-    if(failedAdminAttempts>=5){adminLockedUntil=now+30000;failedAdminAttempts=0;}
-    $('admin-login-error').textContent=adminLockedUntil>now?'登入嘗試過多，請稍後重試。':'帳號或密碼錯誤，請重新輸入。';
-    $('admin-pass').focus();
-  }
-});
-$('admin-login-close').onclick=closeAdminLogin;
-$('admin-login-modal').addEventListener('click',e=>{if(e.target===$('admin-login-modal'))closeAdminLogin();});
-$('admin-logout').onclick=()=>{isAdminAuthenticated=false;closeSettings();};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('admin-login-modal').hidden)closeAdminLogin();});
-
+async function openSettings(){if(!adminToken){showAdminLogin();return;}try{cfg=await api('admin-read',{},adminToken);renderSettings();$('settings-modal').hidden=false;document.body.style.overflow='hidden';$('open-settings').setAttribute('aria-expanded','true');}catch(e){alert('管理員權限失效：'+e.message);adminToken='';showAdminLogin();}}
+function closeSettings(){$('settings-modal').hidden=true;document.body.style.overflow='';$('open-settings').setAttribute('aria-expanded','false');}
+function showAdminLogin(){$('admin-login-modal').hidden=false;$('admin-login-error').textContent='';document.body.style.overflow='hidden';$('admin-user').focus();}
+function closeAdminLogin(){$('admin-login-modal').hidden=true;document.body.style.overflow='';}
+$('open-settings').onclick=openSettings;$('close-settings').onclick=closeSettings;$('cancel-settings').onclick=closeSettings;$('admin-login-close').onclick=closeAdminLogin;
+$('admin-login-form').onsubmit=async e=>{e.preventDefault();const submit=e.target.querySelector('button[type=submit]');submit.disabled=true;try{const r=await api('admin-login',{email:$('admin-user').value.trim(),password:$('admin-pass').value});adminToken=r.accessToken;closeAdminLogin();await openSettings();}catch(err){$('admin-login-error').textContent=err.message;}finally{submit.disabled=false;$('admin-pass').value='';}};
+$('admin-logout').onclick=()=>{adminToken='';closeSettings();};
+function renderSettings(){switchTab('questions');$('settings-message').textContent='';qEditors=[];pEditors=[];$('question-editors').replaceChildren();$('prize-editors').replaceChildren();cfg.questions.forEach((q,i)=>{const container=el('div',{class:'question-editor'});container.append(el('h3',{},'第 '+(i+1)+' 題'));const grid=el('div',{class:'editor-grid'});const qf=field('題目內容',q.question,'textarea',true);grid.append(qf.label);const opts=[];q.options.forEach((o,j)=>{const f=field('選項 '+String.fromCharCode(65+j),o);grid.append(f.label);opts.push(f.e);});const a=field('正確答案（A～D）',null,'select');'ABCD'.split('').forEach((t,k)=>a.e.append(el('option',{value:k},t)));a.e.value=q.answer;grid.append(a.label);const ex=field('答案解說',q.explanation||'','textarea',true);grid.append(ex.label);container.append(grid);$('question-editors').append(container);qEditors.push({q:qf.e,options:opts,a:a.e,e:ex.e});});cfg.prizes.forEach((p,i)=>{const container=el('div',{class:'prize-editor'});container.append(el('h3',{},'第 '+(i+1)+' 種獎品'));const grid=el('div',{class:'editor-grid'});const n=field('獎品名稱',p.name);const total=field('獎品總數量',p.total,'number');grid.append(n.label,total.label,el('div',{class:'editor-full settings-help'},`已抽出 ${p.issued} 份｜剩餘 ${p.total-p.issued} 份`));container.append(grid);$('prize-editors').append(container);pEditors.push({name:n.e,total:total.e});});$('draw-total').textContent=`已抽出 ${cfg.drawCount} 次，已核銷 ${cfg.redeemedCount} 份`;$('inventory-stats').replaceChildren();cfg.prizes.forEach(p=>$('inventory-stats').append(el('p',{},`${p.name}：${p.total-p.issued} / ${p.total}`)));$('odds-preview').replaceChildren(el('p',{},'中高價獎品依預計參與人數及抽獎進度分階段釋出；機率由伺服器計算。'));ensureAdminTools();}
+function ensureAdminTools(){if($('vbim-admin-tools'))return;const box=el('div',{id:'vbim-admin-tools',class:'inventory-panel'});box.style.marginTop='15px';box.innerHTML='<h3>☁️ 多手機共用獎品庫存・領獎管理</h3><label style="display:block">預計參加人數 <input type="number" min="1" max="100000" id="target-participants" style="padding:8px;width:130px"></label><hr><label>新增抽獎資格碼數量 <input type="number" min="1" max="300" value="20" id="ticket-count" style="padding:8px;width:100px"></label><button type="button" class="settings-save" id="new-tickets">產生資格碼</button><textarea id="ticket-results" readonly placeholder="產生後的資格碼會顯示於此，請立即保存／列印分發" style="display:block;width:100%;height:110px;margin-top:10px"></textarea><hr><label>核銷碼 <input id="redeem-code" placeholder="輸入得獎者的核銷碼" style="padding:8px;max-width:300px"></label><button type="button" class="settings-save" id="redeem-btn">確認核銷</button><div id="redeem-status" aria-live="polite"></div><p id="admin-recent" style="font-size:13px;white-space:pre-line"></p>'; $('prizes-pane').append(box);$('new-tickets').onclick=async()=>{try{const r=await api('admin-create-tickets',{count:Number($('ticket-count').value)},adminToken);$('ticket-results').value=r.codes.join('\n');alert('已產生 '+r.codes.length+' 組一次性抽獎資格碼，請保存。');}catch(e){alert(e.message);}};$('redeem-btn').onclick=async()=>{try{const r=await api('admin-redeem',{claimCode:$('redeem-code').value},adminToken);$('redeem-status').textContent=`✅ 核銷成功：${r.receipt.prize_name}`;cfg=await api('admin-read',{},adminToken);renderSettings();switchTab('prizes');}catch(e){$('redeem-status').textContent='❌ '+e.message;}};}
+$('settings-form').onsubmit=async e=>{e.preventDefault();const q=qEditors.map((ed,i)=>({id:i+1,question:ed.q.value.trim(),options:ed.options.map(x=>x.value.trim()),answer:Number(ed.a.value),explanation:ed.e.value.trim()}));const p=pEditors.map((ed,i)=>({id:i+1,name:ed.name.value.trim(),total:Number(ed.total.value)}));try{await api('admin-save',{questions:q,prizes:p,targetParticipants:Number($('target-participants').value)},adminToken);$('settings-message').textContent='✅ 共用設定已儲存到伺服器';cfg=await api('admin-read',{},adminToken);renderSettings();}catch(err){$('settings-message').textContent='❌ '+err.message;}};
+$('reset-history').style.display='none';
+$('settings-modal').addEventListener('click',e=>{if(e.target===$('settings-modal'))closeSettings();});$('admin-login-modal').addEventListener('click',e=>{if(e.target===$('admin-login-modal'))closeAdminLogin();});document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('settings-modal').hidden)closeSettings();if(!$('admin-login-modal').hidden)closeAdminLogin();}});
+const origRender=renderSettings;renderSettings=function(){origRender();$('target-participants').value=cfg.settings.target_participants;$('admin-recent').textContent='最近抽獎紀錄：\n'+(cfg.recent||[]).slice(0,20).map(x=>`${x.claim_code}｜${x.prize_name}｜${x.redeemed_at?'已核銷':'未核銷'}`).join('\n');};
 page('home');
 
 </script>
