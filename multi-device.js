@@ -17,9 +17,9 @@
   const wrap=document.createElement('div');wrap.className='cloud-stock';
   wrap.innerHTML='<strong>☁️ 多手機共用獎品庫存</strong><div class="cloud-detail" id="vbim-stock-details"><span>連接雲端資料庫中…</span></div><div class="cloud-note">以伺服器實際抽獎紀錄為準；重新整理或更換手機不會重置庫存。</div>';
   const home=document.querySelector('#home .hero-copy');
-  if(home){const cta=home.querySelector('.hero-cta');if(cta)cta.before(wrap);else home.append(wrap)}
+  if(home && !document.getElementById('vbim-stock-details')){const cta=home.querySelector('.hero-cta');if(cta)cta.before(wrap);else home.append(wrap)}
   const draw=document.querySelector('#draw .draw-copy');
-  if(draw){const clone=wrap.cloneNode(true);clone.querySelector('#vbim-stock-details').id='vbim-stock-details-draw';const btn=draw.querySelector('#spin');if(btn)btn.before(clone);else draw.append(clone)}
+  if(draw && !document.getElementById('vbim-stock-details-draw')){const clone=wrap.cloneNode(true);clone.querySelector('#vbim-stock-details').id='vbim-stock-details-draw';const btn=draw.querySelector('#spin');if(btn)btn.before(clone);else draw.append(clone)}
   const nodes=()=>[document.getElementById('vbim-stock-details'),document.getElementById('vbim-stock-details-draw')].filter(Boolean);
   let last=0,loading=null;
   const escape=(s)=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
