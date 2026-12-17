@@ -27,22 +27,27 @@ style="""<style id="vbim-stock-permanent-style">
 </style>"""
 src=src.replace('</head>',style+'\n</head>',1)
 
-release='<meta name="vbim-release" content="github-cloud-stock-2026-12-02" />'
+release='<meta name="vbim-release" content="direct-draw-2026-12-17" />'
 src=src.replace('</head>',release+'\n</head>',1)
-tag='<script defer src="./multi-device.js?v=20261202-2"></script>'
-assert '</body>' in src, "HTML closing body absent"
-# Remove the old single-browser game code, including its hardcoded demonstration login.
-start_js=src.rfind('<script>')
-end_js=src.rfind('</script>')
-assert start_js>=0 and end_js>start_js
-src=src[:start_js]+src[end_js+len('</script>'):]
-src=src.replace('</body>', '<script defer src="./cloud-game.js?v=20261202-3"></script>\\n'+tag+'\\n</body>',1)
+# Keep the current inline direct-draw game, including administrator settings.
+assert "game-api-direct" in src and "api('draw',{token})" in src
+assert '一次性抽獎資格碼' not in src and 'ticket-cloud' not in src
+src=src.replace("ensureTicketInput();", "")
+src=src.replace("function ensureTicketInput(){", "function ensureDirectStockPanel(){")
+# The inline game uses stock-live; provide its expected element inside the existing card.
+src=src.replace('id="vbim-stock-details-draw"', 'id="vbim-stock-details-draw"',1)
+src=src.replace(marker,'<p id="stock-live" hidden></p>'+marker,1)
+assert 'id="stock-live"' in src
+src=src.replace("confetti();api('stock')", "confetti();document.dispatchEvent(new Event('vbim-stock-refresh'));api('stock')")
+src=src.replace('</body>', '<script defer src="./multi-device.js?v=20261217-direct"></script>\n</body>',1)
 out=Path('dist')
 out.mkdir(exist_ok=True)
 (out/'index.html').write_text(src,encoding='utf-8')
 (out/'.nojekyll').touch()
-(out/'multi-device.js').write_text(Path('multi-device.js').read_text(encoding='utf-8'),encoding='utf-8')
-(out/'cloud-game.js').write_text(Path('cloud-game.js').read_text(encoding='utf-8'),encoding='utf-8')
+stock=Path('multi-device.js').read_text(encoding='utf-8').replace('/functions/v1/game-api\'', '/functions/v1/game-api-direct\'')
+(out/'multi-device.js').write_text(stock,encoding='utf-8')
+# Keep old cached script URLs harmless on new releases.
+(out/'cloud-game.js').write_text('// Obsolete; direct game is included in index.html.\n',encoding='utf-8')
+assert 'cloud-game.js' not in src and 'ticket-cloud' not in src
 assert 'id="vbim-stock-details"' in src and 'id="vbim-stock-details-draw"' in src
-assert 'github-cloud-stock-2026-12-02' in src
-print("Validated GitHub Pages release with both stock cards, external updater and server-side draw input.")
+print("Validated direct quiz-to-draw release without ticket input or old game script.")
